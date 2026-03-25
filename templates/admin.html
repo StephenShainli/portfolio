@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin | Stephen Shainili</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">Stephen<span>.</span></a>
+            <ul class="nav-links open">
+                <li><a href="/">Website</a></li>
+                <li><a href="/admin">Admin</a></li>
+            </ul>
+            <div class="hamburger" aria-label="Open navigation" role="button" tabindex="0" style="display:none;">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <section class="admin">
+        <div class="container">
+            <h2 class="section-title">Contact Submissions</h2>
+            <div class="admin-toolbar">
+                <button id="refresh-btn" class="btn btn-primary" type="button">Refresh</button>
+                <span id="admin-status" class="form-status" style="margin-top:0;"></span>
+            </div>
+
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Message</th>
+                            <th>Created At</th>
+                        </tr>
+                    </thead>
+                    <tbody id="contacts-tbody">
+                        <tr>
+                            <td colspan="5" style="text-align:center; opacity:0.8;">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <p>Admin page for viewing messages stored in SQLite.</p>
+        </div>
+    </footer>
+
+    <script>
+        async function loadContacts() {
+            const tbody = document.getElementById('contacts-tbody');
+            const status = document.getElementById('admin-status');
+            try {
+                status.textContent = 'Loading...';
+                status.classList.remove('success', 'error');
+
+                const res = await fetch('/api/contacts');
+                const data = await res.json();
+
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || 'Failed to load contacts');
+                }
+
+                const contacts = data.contacts || [];
+                if (contacts.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; opacity:0.8;">No submissions yet.</td></tr>';
+                    status.textContent = 'No submissions yet.';
+                    status.classList.add('success');
+                    return;
+                }
+
+                tbody.innerHTML = contacts.map(c => `
+                    <tr>
+                        <td>${c.id ?? ''}</td>
+                        <td>${escapeHtml(c.name ?? '')}</td>
+                        <td>${escapeHtml(c.email ?? '')}</td>
+                        <td>${escapeHtml(c.message ?? '')}</td>
+                        <td>${escapeHtml(c.created_at ?? '')}</td>
+                    </tr>
+                `).join('');
+
+                status.textContent = `Loaded ${contacts.length} submission(s).`;
+                status.classList.add('success');
+            } catch (err) {
+                status.textContent = err?.message || 'Error loading contacts.';
+                status.classList.add('error');
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; opacity:0.8;">Could not load data.</td></tr>';
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#039;');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('refresh-btn').addEventListener('click', loadContacts);
+            loadContacts();
+        });
+    </script>
+</body>
+</html>
+
